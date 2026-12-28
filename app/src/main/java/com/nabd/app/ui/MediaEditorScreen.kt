@@ -111,6 +111,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
+import com.nabd.app.R
 import com.nabd.app.data.AudioMixMode
 import com.nabd.app.data.EditorFilter
 import com.nabd.app.data.MediaCompressor
@@ -1080,17 +1081,14 @@ fun MediaEditorScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center,
                     ) {
-                        Box(
+                        androidx.compose.foundation.Image(
+                            painter = androidx.compose.ui.res.painterResource(id = R.drawable.nabd_audio_logo),
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
                             modifier = Modifier
                                 .size(24.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    Brush.linearGradient(listOf(Color(0xFF22D3EE), NabdCoral)),
-                                ),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text("ن", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Black)
-                        }
+                                .clip(CircleShape),
+                        )
                         Spacer(Modifier.width(8.dp))
                         Text(
                             text = s.editorYourStory,

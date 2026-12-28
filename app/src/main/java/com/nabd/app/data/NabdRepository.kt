@@ -226,8 +226,8 @@ class NabdRepository(context: Context) {
     }
 
     @Synchronized
-    fun markDownloadDone(id: String, displayName: String) {
-        val next = _downloads.value + (id to DownloadState.Done(displayName))
+    fun markDownloadDone(id: String, displayName: String, mediaUri: String = "") {
+        val next = _downloads.value + (id to DownloadState.Done(displayName, mediaUri))
         _downloads.value = next
         persistDownloadStates(next)
     }
@@ -368,7 +368,10 @@ class NabdRepository(context: Context) {
                 val id = keys.next()
                 val obj = root.optJSONObject(id) ?: continue
                 when (obj.optString("state")) {
-                    "done" -> result[id] = DownloadState.Done(obj.optString("displayName", "فيديو"))
+                    "done" -> result[id] = DownloadState.Done(
+                        displayName = obj.optString("displayName", "فيديو"),
+                        mediaUri = obj.optString("mediaUri", ""),
+                    )
                     "failed" -> result[id] = DownloadState.Failed(
                         obj.optString("message", "تعذر حفظ الفيديو."),
                     )
@@ -388,6 +391,7 @@ class NabdRepository(context: Context) {
                 is DownloadState.Done -> JSONObject()
                     .put("state", "done")
                     .put("displayName", state.displayName)
+                    .put("mediaUri", state.mediaUri)
                 is DownloadState.Failed -> JSONObject()
                     .put("state", "failed")
                     .put("message", state.message)

@@ -1,11 +1,15 @@
 package com.nabd.app.ui
 
 import android.Manifest
+import android.content.ClipData
+import android.content.ContentUris
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.provider.MediaStore
 import android.provider.OpenableColumns
+import androidx.core.content.FileProvider
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -116,6 +120,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 private enum class OverlayScreen { NONE, AUTH, SEARCH, CHATS, CHAT_DETAIL, NOTIFICATIONS, PROFILE, EDIT_PROFILE, SETTINGS, HASHTAG, SERIES }
 
@@ -1167,29 +1172,61 @@ fun NabdRoot(
         toggleInteraction(item.id) { Triple(it.liked, it.saved, !it.reposted) }
     }
     val handleShareVideo: (VideoItem) -> Unit = { item ->
-        val tagsText = item.hashtags.joinToString(" ") { "#${it.removePrefix("#")}" }
-        val shareText = buildString {
-            append(item.title)
-            append("\nبواسطة @${item.authorUsername.ifBlank { "nabd" }}")
-            if (item.description.isNotBlank()) {
-                append("\n")
-                append(item.description.take(180))
+        val doneState = downloads[item.id] as? DownloadState.Done
+        if (doneState == null) {
+            showMessage("نزّل الملف أولاً لتتمكن من مشاركته.")
+        } else {
+            val mimeType = if (item.isPhoto) "image/*" else "video/*"
+            val directUri = doneState.mediaUri.takeIf { it.isNotBlank() }?.let { raw ->
+                runCatching {
+                    val parsed = Uri.parse(raw)
+                    if (parsed.scheme == "file" && !parsed.path.isNullOrBlank()) {
+                        FileProvider.getUriForFile(
+                            context,
+                            "${context.packageName}.fileprovider",
+                            File(parsed.path!!),
+                        )
+                    } else parsed
+                }.getOrNull()
             }
-            if (tagsText.isNotBlank()) {
-                append("\n")
-                append(tagsText)
+            val resolvedUri = directUri ?: runCatching {
+                val collection = if (item.isPhoto) {
+                    MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+                } else {
+                    MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+                }
+                val colId = MediaStore.MediaColumns._ID
+                val colName = MediaStore.MediaColumns.DISPLAY_NAME
+                context.contentResolver.query(
+                    collection,
+                    arrayOf(colId),
+                    "$colName = ?",
+                    arrayOf(doneState.displayName),
+                    null,
+                )?.use { cursor ->
+                    if (cursor.moveToFirst()) {
+                        val id = cursor.getLong(cursor.getColumnIndexOrThrow(colId))
+                        ContentUris.withAppendedId(collection, id)
+                    } else null
+                }
+            }.getOrNull()
+
+            if (resolvedUri == null) {
+                showMessage("لم يتم العثور على الملف المنزل؛ أعد تنزيله للمشاركة.")
+            } else {
+                val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = mimeType
+                    putExtra(Intent.EXTRA_STREAM, resolvedUri)
+                    putExtra(Intent.EXTRA_SUBJECT, item.title)
+                    clipData = ClipData.newUri(context.contentResolver, item.title, resolvedUri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                runCatching {
+                    context.startActivity(Intent.createChooser(sendIntent, "مشاركة الملف"))
+                }.onFailure {
+                    showMessage("تعذر فتح نافذة المشاركة.")
+                }
             }
-            append("\n\nشاهد هذا المنشور على تطبيق نبض")
-        }
-        val sendIntent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, item.title)
-            putExtra(Intent.EXTRA_TEXT, shareText)
-        }
-        runCatching {
-            context.startActivity(Intent.createChooser(sendIntent, "مشاركة عبر"))
-        }.onFailure {
-            showMessage("تعذر فتح نافذة المشاركة.")
         }
     }
     val handleSaveSound: (VideoItem) -> Unit = { item ->
@@ -1393,15 +1430,20 @@ fun NabdRoot(
         if (!isRefreshing) {
             isRefreshing = true
             scope.launch {
-                if (signedInUid != null) {
-                    firebaseRepo.refreshCloudVideos(repository.videosDir)
-                        .onSuccess { cloudVideos = it }
-                    firebaseRepo.refreshPublicProfiles()
-                        .onSuccess { publicProfiles = it }
-                } else {
-                    delay(350L)
+                try {
+                    if (signedInUid != null) {
+                        withTimeoutOrNull(8_000L) {
+                            firebaseRepo.refreshCloudVideos(repository.videosDir)
+                                .onSuccess { cloudVideos = it }
+                            firebaseRepo.refreshPublicProfiles()
+                                .onSuccess { publicProfiles = it }
+                        }
+                    } else {
+                        delay(350L)
+                    }
+                } finally {
+                    isRefreshing = false
                 }
-                isRefreshing = false
                 showMessage(s.refreshedMsg)
             }
         }

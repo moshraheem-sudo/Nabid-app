@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -81,6 +82,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -438,11 +441,31 @@ fun VideoFeedScreen(
                 emptyContent?.invoke()
             }
         }
+        val pullRefreshState = rememberPullToRefreshState()
         if (items.isEmpty()) {
             if (onRefresh != null) {
                 PullToRefreshBox(
                     isRefreshing = isRefreshing,
                     onRefresh = onRefresh,
+                    state = pullRefreshState,
+                    indicator = {
+                        AnimatedVisibility(
+                            visible = isRefreshing || pullRefreshState.distanceFraction > 0.12f,
+                            enter = fadeIn(),
+                            exit = fadeOut(),
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .statusBarsPadding()
+                                .padding(top = 68.dp),
+                        ) {
+                            PullToRefreshDefaults.Indicator(
+                                state = pullRefreshState,
+                                isRefreshing = isRefreshing,
+                                containerColor = NabdSurfaceHigh,
+                                color = NabdCoral,
+                            )
+                        }
+                    },
                     modifier = Modifier.fillMaxSize(),
                 ) {
                     emptyView()
@@ -513,6 +536,25 @@ fun VideoFeedScreen(
                 PullToRefreshBox(
                     isRefreshing = isRefreshing,
                     onRefresh = onRefresh,
+                    state = pullRefreshState,
+                    indicator = {
+                        AnimatedVisibility(
+                            visible = isRefreshing || pullRefreshState.distanceFraction > 0.12f,
+                            enter = fadeIn(),
+                            exit = fadeOut(),
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .statusBarsPadding()
+                                .padding(top = 68.dp),
+                        ) {
+                            PullToRefreshDefaults.Indicator(
+                                state = pullRefreshState,
+                                isRefreshing = isRefreshing,
+                                containerColor = NabdSurfaceHigh,
+                                color = NabdCoral,
+                            )
+                        }
+                    },
                     modifier = Modifier.fillMaxSize(),
                 ) {
                     pagerContent()
@@ -964,13 +1006,13 @@ private fun ScreenOptionsSheet(
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
-                .padding(horizontal = 18.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp),
         ) {
             Text(
                 text = s.viewOptions,
                 color = NabdText,
-                fontSize = 16.sp,
+                fontSize = 15.5.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -981,24 +1023,23 @@ private fun ScreenOptionsSheet(
             SheetOptionRow(
                 icon = if (cleanMode) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen,
                 title = if (cleanMode) s.cleanModeShow else s.cleanModeHide,
-                subtitle = if (cleanMode) s.cleanModeShowSub else s.cleanModeHideSub,
                 onClick = onToggleCleanMode,
                 tag = "option_clean_mode",
             )
             SheetOptionRow(
                 icon = Icons.Rounded.AspectRatio,
-                title = if (fitInside) "إطار العرض: ملء الشاشة" else "إطار العرض: احتواء كامل",
-                subtitle = if (fitInside) "التبديل لملء الشاشة بالكامل" else "إظهار كامل الفيديو بدون قص الأطراف",
+                title = if (fitInside) "ملء الشاشة" else "احتواء كامل",
                 onClick = onToggleFitInside,
                 tag = "option_fit_mode",
             )
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
+                    .heightIn(min = 50.dp)
+                    .clip(RoundedCornerShape(15.dp))
                     .background(NabdSurfaceHigh)
                     .clickable(onClick = onToggleGlobalMute)
-                    .padding(horizontal = 14.dp, vertical = 10.dp)
+                    .padding(horizontal = 14.dp, vertical = 8.dp)
                     .testTag("option_global_mute"),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -1006,28 +1047,18 @@ private fun ScreenOptionsSheet(
                     imageVector = if (globalMuted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
                     contentDescription = null,
                     tint = if (globalMuted) NabdCoral else NabdText,
-                    modifier = Modifier.size(22.dp),
+                    modifier = Modifier.size(21.dp),
                 )
                 Spacer(Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = s.globalMuteOptionTitle,
-                        color = NabdText,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Text(
-                        text = s.globalMuteOptionSub,
-                        color = NabdMuted,
-                        fontSize = 11.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
+                Text(
+                    text = s.globalMuteOptionTitle,
+                    color = NabdText,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
                 Spacer(Modifier.width(8.dp))
                 Switch(
                     checked = globalMuted,
@@ -1041,34 +1072,25 @@ private fun ScreenOptionsSheet(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
+                    .heightIn(min = 50.dp)
+                    .clip(RoundedCornerShape(15.dp))
                     .background(NabdSurfaceHigh)
                     .clickable(onClick = onToggleAutoScroll)
-                    .padding(horizontal = 14.dp, vertical = 10.dp)
+                    .padding(horizontal = 14.dp, vertical = 8.dp)
                     .testTag("option_auto_scroll"),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Rounded.AutoMode, contentDescription = null, tint = NabdCoral, modifier = Modifier.size(22.dp))
+                Icon(Icons.Rounded.AutoMode, contentDescription = null, tint = NabdCoral, modifier = Modifier.size(21.dp))
                 Spacer(Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = s.autoScrollTitle,
-                        color = NabdText,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Text(
-                        text = s.autoScrollSub,
-                        color = NabdMuted,
-                        fontSize = 11.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
+                Text(
+                    text = s.autoScrollTitle,
+                    color = NabdText,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
                 Spacer(Modifier.width(8.dp))
                 Switch(
                     checked = autoScrollEnabled,
@@ -1088,7 +1110,6 @@ private fun ScreenOptionsSheet(
             SheetOptionRow(
                 icon = NabdIcons.Repost,
                 title = if (reposted) s.undoRepost else s.repost,
-                subtitle = if (reposted) "إزالة هذا المنشور من إعادة النشر في ملفك" else "إعادة نشر هذا المنشور في ملفك الشخصي",
                 tint = if (reposted) NabdSuccess else NabdText,
                 onClick = onRepost,
                 tag = "option_repost_post",
@@ -1096,8 +1117,7 @@ private fun ScreenOptionsSheet(
             if (onSaveSound != null) {
                 SheetOptionRow(
                     icon = Icons.Rounded.MusicNote,
-                    title = "حفظ الصوت في نبض",
-                    subtitle = "استخراج الصوت وحفظه باسم @${item.authorUsername} لاستخدامه في منشوراتك",
+                    title = "حفظ الصوت",
                     tint = NabdCoral,
                     onClick = onSaveSound,
                     tag = "option_save_sound",
@@ -1106,7 +1126,6 @@ private fun ScreenOptionsSheet(
             SheetOptionRow(
                 icon = Icons.Rounded.Download,
                 title = if (item.isPhoto) s.savePhotoGallery else s.saveVideoGallery,
-                subtitle = null,
                 onClick = onDownload,
                 tag = "option_download",
             )
@@ -1115,7 +1134,6 @@ private fun ScreenOptionsSheet(
                     SheetOptionRow(
                         icon = Icons.AutoMirrored.Rounded.PlaylistAdd,
                         title = s.seriesAddPartTitle,
-                        subtitle = s.seriesAddPartSub,
                         tint = NabdCoral,
                         onClick = onAppendPart,
                         tag = "option_append_part",
@@ -1124,14 +1142,12 @@ private fun ScreenOptionsSheet(
                 SheetOptionRow(
                     icon = Icons.Rounded.Edit,
                     title = s.editPostTitle,
-                    subtitle = s.editPostSub,
                     onClick = onEdit,
                     tag = "option_edit_post",
                 )
                 SheetOptionRow(
                     icon = Icons.Rounded.DeleteOutline,
                     title = s.deletePostTitle,
-                    subtitle = s.deletePostSub,
                     tint = NabdCoral,
                     onClick = onDelete,
                     tag = "option_delete_post",
@@ -1140,7 +1156,6 @@ private fun ScreenOptionsSheet(
                 SheetOptionRow(
                     icon = Icons.Rounded.Flag,
                     title = s.reportPostTitle,
-                    subtitle = null,
                     tint = NabdCoral,
                     onClick = onReport,
                     tag = "option_report_post",
@@ -1148,7 +1163,6 @@ private fun ScreenOptionsSheet(
                 SheetOptionRow(
                     icon = Icons.Rounded.Block,
                     title = s.blockUserTitle(item.authorUsername),
-                    subtitle = s.blockUserSub,
                     tint = NabdCoral,
                     onClick = onBlock,
                     tag = "option_block_author",
@@ -1163,7 +1177,6 @@ private fun ScreenOptionsSheet(
 private fun SheetOptionRow(
     icon: ImageVector,
     title: String,
-    subtitle: String?,
     tint: Color = NabdText,
     tag: String = "",
     onClick: () -> Unit,
@@ -1171,38 +1184,26 @@ private fun SheetOptionRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 52.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(15.dp))
             .background(NabdSurfaceHigh)
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp)
+            .padding(horizontal = 14.dp, vertical = 11.dp)
             .let { if (tag.isNotBlank()) it.testTag(tag) else it },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(imageVector = icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
+        Icon(imageVector = icon, contentDescription = null, tint = tint, modifier = Modifier.size(21.dp))
         Spacer(Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                color = tint,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            if (!subtitle.isNullOrBlank()) {
-                Text(
-                    text = subtitle,
-                    color = NabdMuted,
-                    fontSize = 11.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        }
+        Text(
+            text = title,
+            color = tint,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 
@@ -1221,11 +1222,11 @@ private fun VideoSpeedOptionCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(15.dp))
             .background(NabdSurfaceHigh)
-            .padding(horizontal = 14.dp, vertical = 12.dp)
+            .padding(horizontal = 14.dp, vertical = 10.dp)
             .testTag("option_video_speed"),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1235,26 +1236,18 @@ private fun VideoSpeedOptionCard(
                 imageVector = Icons.Rounded.Speed,
                 contentDescription = null,
                 tint = NabdCoral,
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(21.dp),
             )
             Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = s.videoSpeedTitle,
-                    color = NabdText,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = s.videoSpeedSub,
-                    color = NabdMuted,
-                    fontSize = 11.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            Text(
+                text = s.videoSpeedTitle,
+                color = NabdText,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
             Spacer(Modifier.width(8.dp))
             Box(
                 modifier = Modifier
@@ -1377,7 +1370,7 @@ internal fun TopBar(
             tag = "top_search_button",
         )
         Spacer(Modifier.width(2.dp))
-        Box {
+        Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
             TopActionButton(
                 icon = Icons.Rounded.ChatBubbleOutline,
                 contentDescription = s.privateMessagesDesc,
@@ -1385,26 +1378,17 @@ internal fun TopBar(
                 tag = "top_chats_button",
             )
             if (unreadChatsCount > 0) {
-                Box(
+                TopBarCountBadge(
+                    count = unreadChatsCount,
+                    tag = "top_chats_badge",
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .offset(x = (-2).dp, y = 4.dp)
-                        .size(16.dp)
-                        .clip(CircleShape)
-                        .background(NabdCoral),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = unreadChatsCount.coerceAtMost(9).toString(),
-                        color = Color.White,
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
+                        .offset(x = (-1).dp, y = 2.dp),
+                )
             }
         }
-        Spacer(Modifier.width(4.dp))
-        Box {
+        Spacer(Modifier.width(2.dp))
+        Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
             TopActionButton(
                 icon = Icons.Rounded.Notifications,
                 contentDescription = s.notificationsDesc,
@@ -1412,30 +1396,53 @@ internal fun TopBar(
                 tag = "top_notifications_button",
             )
             if (unreadNotificationsCount > 0) {
-                Box(
+                TopBarCountBadge(
+                    count = unreadNotificationsCount,
+                    tag = "top_notifications_badge",
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .offset(x = (-2).dp, y = 4.dp)
-                        .size(16.dp)
-                        .clip(CircleShape)
-                        .background(NabdCoral),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = unreadNotificationsCount.coerceAtMost(9).toString(),
-                        color = Color.White,
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
+                        .offset(x = (-1).dp, y = 2.dp),
+                )
             }
         }
-        Spacer(Modifier.width(4.dp))
+        Spacer(Modifier.width(2.dp))
         TopActionButton(
             icon = Icons.Rounded.Person,
             contentDescription = s.myAccountDesc,
             onClick = onProfileClick,
             tag = "top_profile_button",
+        )
+    }
+}
+
+@Composable
+private fun TopBarCountBadge(
+    count: Int,
+    tag: String,
+    modifier: Modifier = Modifier,
+) {
+    val label = if (count > 99) "99+" else lri(count.toString())
+    Box(
+        modifier = modifier
+            .defaultMinSize(minWidth = 21.dp, minHeight = 21.dp)
+            .clip(RoundedCornerShape(999.dp))
+            .background(NabdAlertRed)
+            .border(1.5.dp, Color.Black.copy(alpha = 0.85f), RoundedCornerShape(999.dp))
+            .padding(horizontal = 5.dp, vertical = 1.dp)
+            .testTag(tag),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            color = Color.White,
+            fontSize = 10.5.sp,
+            lineHeight = 12.sp,
+            fontWeight = FontWeight.ExtraBold,
+            maxLines = 1,
+            softWrap = false,
+            style = TextStyle(
+                platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
+            ),
         )
     }
 }
@@ -1863,11 +1870,13 @@ internal fun ActionRail(
             onClick = onComment,
         )
 
+        val canShare = download is DownloadState.Done
         ActionItem(
             label = "مشاركة",
             icon = Icons.Rounded.Share,
-            tint = Color.White,
+            tint = if (canShare) Color.White else Color.White.copy(alpha = 0.42f),
             contentDescription = "مشاركة المنشور",
+            enabled = canShare,
             tag = "rail_share_button",
             onClick = onShare,
         )
@@ -1890,24 +1899,35 @@ private fun ActionItem(
     icon: ImageVector,
     tint: Color,
     contentDescription: String,
+    enabled: Boolean = true,
     tag: String = "",
     onClick: () -> Unit,
 ) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = if (enabled) Modifier else Modifier.alpha(0.45f),
+    ) {
         Box(
             modifier = Modifier
                 .size(48.dp)
                 .clip(CircleShape)
-                .background(Color.Black.copy(alpha = 0.36f))
-                .border(1.dp, Color.White.copy(alpha = 0.12f), CircleShape)
-                .clickable(onClick = onClick)
+                .background(Color.Black.copy(alpha = if (enabled) 0.36f else 0.22f))
+                .border(1.dp, Color.White.copy(alpha = if (enabled) 0.12f else 0.06f), CircleShape)
+                .clickable(enabled = enabled, onClick = onClick)
                 .let { if (tag.isNotBlank()) it.testTag(tag) else it },
             contentAlignment = Alignment.Center,
         ) {
             Icon(imageVector = icon, contentDescription = contentDescription, tint = tint, modifier = Modifier.size(24.dp))
         }
         Spacer(Modifier.height(3.dp))
-        Text(text = label, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, style = TextStyle(shadow = softShadow), maxLines = 1)
+        Text(
+            text = label,
+            color = if (enabled) Color.White else Color.White.copy(alpha = 0.65f),
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            style = TextStyle(shadow = softShadow),
+            maxLines = 1,
+        )
     }
 }
 

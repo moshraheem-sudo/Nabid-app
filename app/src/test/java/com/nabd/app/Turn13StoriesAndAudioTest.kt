@@ -8,9 +8,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.nabd.app.data.AudioMixMode
@@ -18,11 +21,15 @@ import com.nabd.app.data.MediaEditConfig
 import com.nabd.app.data.STORY_LIFETIME_MS
 import com.nabd.app.data.StoryItem
 import com.nabd.app.data.DownloadState
+import com.nabd.app.download.VideoWatermarkProcessor
 import com.nabd.app.ui.ActionRail
 import com.nabd.app.ui.AppThemeMode
+import com.nabd.app.ui.ChatWallpaperPreset
+import com.nabd.app.ui.ChatWallpaperStorage
 import com.nabd.app.ui.CreatePostTypeDialog
 import com.nabd.app.ui.LocalNabdStrings
 import com.nabd.app.ui.MediaEditorScreen
+import com.nabd.app.ui.NabdAlertRed
 import com.nabd.app.ui.NabdTheme
 import com.nabd.app.ui.ResolvedLanguage
 import com.nabd.app.ui.TopBar
@@ -195,8 +202,122 @@ class Turn13StoriesAndAudioTest {
         composeRule.onNodeWithTag("editor_tool_voiceover").assertIsDisplayed().performClick()
         composeRule.onNodeWithTag("editor_audio_mixer").assertIsDisplayed()
         composeRule.onNodeWithTag("editor_original_mute_button").assertIsDisplayed()
-        composeRule.onNodeWithTag("editor_original_volume_slider").assertIsDisplayed()
         // Ensure "بدء التسجيل" appears at most once (only on the record button, not duplicated as a heading)
         composeRule.onAllNodesWithText("بدء التسجيل").assertCountEquals(1)
     }
+
+    @Test
+    fun actionRail_shareIsDisabledUntilDownloaded_andTopBarShowsUnreadNumbers() {
+        var shareTriggered = false
+        composeRule.setContent {
+            CompositionLocalProvider(LocalNabdStrings provides stringsFor(ResolvedLanguage.ARABIC)) {
+                NabdTheme(isRtl = true, themeMode = AppThemeMode.OBSIDIAN) {
+                    Column {
+                        TopBar(
+                            unreadChatsCount = 12,
+                            unreadNotificationsCount = 4,
+                            onBrandClick = {},
+                            onSearchClick = {},
+                            onChatsClick = {},
+                            onNotificationsClick = {},
+                            onProfileClick = {},
+                        )
+                        ActionRail(
+                            showAdd = true,
+                            globalMuted = false,
+                            liked = false,
+                            saved = false,
+                            likeCount = 0,
+                            commentCount = 0,
+                            download = DownloadState.Idle,
+                            onAdd = {},
+                            onToggleMute = {},
+                            onLike = {},
+                            onSave = {},
+                            onShare = { shareTriggered = true },
+                            onComment = {},
+                            onDownload = {},
+                        )
+                    }
+                }
+            }
+        }
+
+        composeRule.onNodeWithTag("top_chats_badge", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithText("12", substring = true, useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag("top_notifications_badge", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithText("4", substring = true, useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag("rail_share_button").assertIsNotEnabled()
+        assertFalse(shareTriggered)
+    }
+
+    @Test
+    fun actionRail_shareIsEnabledAndClickableWhenDownloaded() {
+        var shareTriggered = false
+        composeRule.setContent {
+            CompositionLocalProvider(LocalNabdStrings provides stringsFor(ResolvedLanguage.ARABIC)) {
+                NabdTheme(isRtl = true, themeMode = AppThemeMode.OBSIDIAN) {
+                    ActionRail(
+                        showAdd = false,
+                        globalMuted = false,
+                        liked = false,
+                        saved = false,
+                        likeCount = 0,
+                        commentCount = 0,
+                        download = DownloadState.Done("clip.mp4", "content://media/external/video/1"),
+                        onAdd = {},
+                        onToggleMute = {},
+                        onLike = {},
+                        onSave = {},
+                        onShare = { shareTriggered = true },
+                        onComment = {},
+                        onDownload = {},
+                    )
+                }
+            }
+        }
+
+        composeRule.onNodeWithTag("rail_share_button").assertIsEnabled().performClick()
+        assertTrue(shareTriggered)
+    }
+
+    @Test
+    fun watermarkProcessor_preservesNativeResolution_andMovesBetweenAllFourCorners() {
+        assertEquals(1080 to 1920, VideoWatermarkProcessor.fitNativeEvenResolution(1080, 1920))
+        assertEquals(720 to 1280, VideoWatermarkProcessor.fitNativeEvenResolution(720, 1280))
+
+        val c0 = VideoWatermarkProcessor.computeCornerAnchor(0L, 320, 90, 1080, 1920)
+        val c1 = VideoWatermarkProcessor.computeCornerAnchor(2_600_000L, 320, 90, 1080, 1920)
+        val c2 = VideoWatermarkProcessor.computeCornerAnchor(5_200_000L, 320, 90, 1080, 1920)
+        val c3 = VideoWatermarkProcessor.computeCornerAnchor(7_800_000L, 320, 90, 1080, 1920)
+
+        // Visits Top-Left (-,+), Bottom-Right (+,-), Top-Right (+,+), Bottom-Left (-,-)
+        assertTrue(c0.first < 0f && c0.second > 0f)
+        assertTrue(c1.first > 0f && c1.second < 0f)
+        assertTrue(c2.first > 0f && c2.second > 0f)
+        assertTrue(c3.first < 0f && c3.second < 0f)
+
+        listOf(c0, c1, c2, c3).forEach { (x, y) ->
+            assertTrue(x in -1f..1f)
+            assertTrue(y in -1f..1f)
+        }
+    }
+
+    @Test
+    fun chatWallpaperStorage_savesPerChatAndGlobalPresets_andAlertRedIsDistinct() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        ChatWallpaperStorage.reset(app, "chat_123", applyToAll = true)
+
+        ChatWallpaperStorage.savePreset(app, chatId = null, applyToAll = true, preset = ChatWallpaperPreset.MIDNIGHT_AURORA)
+        ChatWallpaperStorage.savePreset(app, chatId = "chat_123", applyToAll = false, preset = ChatWallpaperPreset.EMERALD_NIGHT)
+
+        assertEquals(ChatWallpaperPreset.EMERALD_NIGHT, ChatWallpaperStorage.loadForChat(app, "chat_123").preset)
+        assertEquals(ChatWallpaperPreset.MIDNIGHT_AURORA, ChatWallpaperStorage.loadForChat(app, "chat_other").preset)
+
+        ChatWallpaperStorage.reset(app, "chat_123", applyToAll = false)
+        assertEquals(ChatWallpaperPreset.MIDNIGHT_AURORA, ChatWallpaperStorage.loadForChat(app, "chat_123").preset)
+
+        assertTrue(NabdAlertRed.red > 0.9f && NabdAlertRed.green < 0.25f && NabdAlertRed.blue < 0.25f)
+    }
 }
+

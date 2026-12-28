@@ -153,15 +153,15 @@ class DownloadService : Service() {
                     buildProgressNotification(next.title, -1f),
                 )
                 val isImage = next.mimeType.startsWith("image/")
-                val savedName = performDownload(next)
-                repository.markDownloadDone(next.id, savedName)
+                val saved = performDownload(next)
+                repository.markDownloadDone(next.id, saved.displayName, saved.uriString)
                 resultNotification = buildResultNotification(
                     notifId = resultNotifId,
                     title = if (isImage) "تم حفظ الصورة" else "تم حفظ الفيديو",
                     message = if (isImage) {
-                        "تم الحفظ باسم: $savedName في الاستديو ← Pictures/Nabd"
+                        "تم الحفظ باسم: ${saved.displayName} في الاستديو ← Pictures/Nabd"
                     } else {
-                        "تم الحفظ باسم: $savedName في الاستديو ← Movies/Nabd"
+                        "تم الحفظ باسم: ${saved.displayName} في الاستديو ← Movies/Nabd"
                     },
                     failed = false,
                 )
@@ -211,7 +211,12 @@ class DownloadService : Service() {
         return buildProgressNotification(title, progress)
     }
 
-    private suspend fun performDownload(spec: DownloadSpec): String {
+    private data class SavedGalleryFile(
+        val displayName: String,
+        val uriString: String,
+    )
+
+    private suspend fun performDownload(spec: DownloadSpec): SavedGalleryFile {
         val baseName = sanitizeBaseName(spec.title)
         val isImage = spec.mimeType.startsWith("image/")
         val workDir = File(cacheDir, "downloads").apply {
@@ -528,7 +533,7 @@ class DownloadService : Service() {
         expectedBytes: Long,
         openInput: () -> InputStream,
         onProgress: (Long, Long) -> Unit,
-    ): String {
+    ): SavedGalleryFile {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             saveToGalleryModern(displayName, mimeType, expectedBytes, openInput, onProgress)
         } else {
@@ -543,7 +548,7 @@ class DownloadService : Service() {
         expectedBytes: Long,
         openInput: () -> InputStream,
         onProgress: (Long, Long) -> Unit,
-    ): String {
+    ): SavedGalleryFile {
         val resolver = contentResolver
         val isImage = mimeType.startsWith("image/")
         val values = ContentValues().apply {
@@ -589,7 +594,10 @@ class DownloadService : Service() {
                 runCatching { resolver.delete(uri, null, null) }
             }
         }
-        return queryDisplayName(uri) ?: displayName
+        return SavedGalleryFile(
+            displayName = queryDisplayName(uri) ?: displayName,
+            uriString = uri.toString(),
+        )
     }
 
     @Suppress("DEPRECATION")
@@ -599,7 +607,7 @@ class DownloadService : Service() {
         expectedBytes: Long,
         openInput: () -> InputStream,
         onProgress: (Long, Long) -> Unit,
-    ): String {
+    ): SavedGalleryFile {
         if (Environment.getExternalStorageState() != Environment.MEDIA_MOUNTED) {
             throw DownloadFailure("التخزين الخارجي غير متاح حالياً.")
         }
@@ -636,7 +644,10 @@ class DownloadService : Service() {
             arrayOf(mimeType),
             null,
         )
-        return target.name
+        return SavedGalleryFile(
+            displayName = target.name,
+            uriString = Uri.fromFile(target).toString(),
+        )
     }
 
     private fun copyStream(

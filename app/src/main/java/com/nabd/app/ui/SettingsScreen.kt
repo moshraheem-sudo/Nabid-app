@@ -38,7 +38,9 @@ import androidx.compose.material.icons.rounded.PersonRemove
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.SpeakerNotesOff
 import androidx.compose.material.icons.rounded.SupportAgent
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.VideoLibrary
+import com.nabd.app.BuildConfig
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -146,6 +148,7 @@ fun SettingsScreen(
     val s = LocalNabdStrings.current
     var showDeleteConfirm1 by remember { mutableStateOf(false) }
     var showDeleteConfirm2 by remember { mutableStateOf(false) }
+    var showUpdateDialog by remember { mutableStateOf(false) }
     var pendingClearAction by remember { mutableStateOf<ClearDataAction?>(null) }
 
     Column(
@@ -294,6 +297,15 @@ fun SettingsScreen(
                 )
                 SettingsDivider()
                 SettingsRow(
+                    icon = Icons.Rounded.SystemUpdate,
+                    title = "تحديث التطبيق",
+                    subtitle = "الإصدار الحالي ${BuildConfig.VERSION_NAME}",
+                    iconTint = NabdSuccess,
+                    tag = "settings_check_update_row",
+                    onClick = { showUpdateDialog = true },
+                )
+                SettingsDivider()
+                SettingsRow(
                     icon = NabdIcons.Logout,
                     title = s.logoutShort,
                     titleColor = NabdCoral,
@@ -411,6 +423,10 @@ fun SettingsScreen(
 
             Spacer(Modifier.height(20.dp))
         }
+    }
+
+    if (showUpdateDialog) {
+        AppUpdateDialog(onDismiss = { showUpdateDialog = false })
     }
 
     if (showDeleteConfirm1) {

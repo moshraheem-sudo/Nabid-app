@@ -203,7 +203,7 @@ data class ActiveCallState(
 sealed interface DownloadState {
     data object Idle : DownloadState
     data class InProgress(val progress: Float) : DownloadState
-    data class Done(val displayName: String) : DownloadState
+    data class Done(val displayName: String, val mediaUri: String = "") : DownloadState
     data class Failed(val message: String) : DownloadState
 }
 

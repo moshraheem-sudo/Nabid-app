@@ -97,7 +97,7 @@ private enum class SearchFilter(val label: String) {
     ALL("الكل"),
     ACCOUNTS("حسابات"),
     VIDEOS("فيديوهات"),
-    PHOTOS("صور"),
+    PHOTOS("الصور"),
     HASHTAGS("هاشتاكات"),
     SOUNDS("الموسيقى"),
 }
@@ -111,7 +111,7 @@ private data class ExploreCategory(
 private val EXPLORE_CATEGORIES = listOf(
     ExploreCategory("all", "الكل"),
     ExploreCategory("videos", "فيديوهات"),
-    ExploreCategory("photos", "صور"),
+    ExploreCategory("photos", "الصور"),
     ExploreCategory("sounds", "الموسيقى"),
     ExploreCategory("variety", "منوعات", listOf("منوعات", "يوميات", "لايف", "ستوري", "ترند", "trend", "vlog")),
     ExploreCategory("comedy", "كوميديا", listOf("كوميديا", "ضحك", "مضحك", "تحشيش", "ميمز", "comedy", "funny")),
@@ -906,22 +906,20 @@ private fun FilterPill(
             color = if (selected) NabdCoral else NabdOutline,
         ),
         modifier = Modifier
-            .minimumInteractiveComponentSize()
             .testTag(tag),
     ) {
         Box(
             modifier = Modifier
-                .padding(horizontal = 16.dp, vertical = 9.dp),
+                .padding(horizontal = 18.dp, vertical = 10.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = label,
-                color = if (selected) Color.White else NabdText.copy(alpha = 0.88f),
+                color = if (selected) Color.White else NabdText.copy(alpha = 0.9f),
                 fontSize = 13.sp,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                 maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Visible,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -996,10 +994,12 @@ private fun CreatorAvatarPill(
     val isOfficial = profile.isOfficial || profile.id == NabdRepository.OFFICIAL_ID
     Column(
         modifier = Modifier
-            .width(68.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .width(100.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(NabdSurface)
+            .border(1.dp, NabdOutline, RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
-            .padding(vertical = 4.dp)
+            .padding(horizontal = 6.dp, vertical = 10.dp)
             .testTag("explore_creator_${profile.id}"),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -1010,15 +1010,31 @@ private fun CreatorAvatarPill(
             showRing = isOfficial,
             isOfficial = isOfficial,
         )
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(6.dp))
         Text(
             text = profile.displayName,
             color = NabdText,
-            fontSize = 11.sp,
+            fontSize = 11.5.sp,
+            lineHeight = 14.5.sp,
             fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth(),
         )
+        if (!isOfficial && profile.username.isNotBlank()) {
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = "@${profile.username}",
+                color = NabdMuted,
+                fontSize = 10.sp,
+                lineHeight = 12.sp,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 }
 

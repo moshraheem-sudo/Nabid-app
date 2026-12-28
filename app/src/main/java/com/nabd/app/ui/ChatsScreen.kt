@@ -61,6 +61,7 @@ import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PersonSearch
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -146,6 +147,7 @@ fun ChatsListScreen(
     onShowMessage: (String) -> Unit = {},
 ) {
     BackHandler(onBack = onBack)
+    val context = LocalContext.current
     val s = LocalNabdStrings.current
     val scope = rememberCoroutineScope()
 
@@ -155,6 +157,8 @@ fun ChatsListScreen(
     var searchedAccounts by remember { mutableStateOf<List<AuthorProfile>>(emptyList()) }
     var isSearchingAccounts by remember { mutableStateOf(false) }
     var pendingDeleteChat by remember { mutableStateOf<ChatSummary?>(null) }
+    var showGlobalWallpaperSheet by rememberSaveable { mutableStateOf(false) }
+    var globalWallpaper by remember { mutableStateOf(ChatWallpaperStorage.loadGlobal(context)) }
 
     val cleanQuery = if (searchExpanded) searchQuery.trim().removePrefix("@").lowercase() else ""
 
@@ -170,6 +174,8 @@ fun ChatsListScreen(
         val reqIds = requestChats.mapTo(HashSet()) { it.id }
         visibleChats.filter { it.id !in reqIds }
     }
+    val primaryUnreadCount = remember(primaryChats) { primaryChats.count { it.unread } }
+    val requestUnreadCount = remember(requestChats) { requestChats.count { it.unread } }
 
     val activeSource = if (selectedTab == 1) requestChats else primaryChats
     val filteredChats = remember(activeSource, cleanQuery, publicProfiles) {
@@ -298,6 +304,21 @@ fun ChatsListScreen(
                     tint = NabdText,
                 )
             }
+            Spacer(Modifier.width(8.dp))
+            IconButton(
+                onClick = { showGlobalWallpaperSheet = true },
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(NabdSurface)
+                    .border(1.dp, NabdOutline, CircleShape)
+                    .testTag("chats_wallpaper_button"),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Palette,
+                    contentDescription = "تغيير خلفية المحادثة",
+                    tint = NabdText,
+                )
+            }
         }
 
         // Expandable compact search field
@@ -373,7 +394,8 @@ fun ChatsListScreen(
         ) {
             ChatSegmentTab(
                 label = s.chatsTabPrimary,
-                count = primaryChats.size,
+                count = if (primaryUnreadCount > 0) primaryUnreadCount else primaryChats.size,
+                highlightBadge = primaryUnreadCount > 0,
                 selected = selectedTab == 0,
                 tag = "chats_tab_primary",
                 modifier = Modifier.weight(1f),
@@ -381,8 +403,8 @@ fun ChatsListScreen(
             )
             ChatSegmentTab(
                 label = s.chatsTabRequests,
-                count = requestChats.size,
-                highlightBadge = requestChats.isNotEmpty(),
+                count = if (requestUnreadCount > 0) requestUnreadCount else requestChats.size,
+                highlightBadge = requestUnreadCount > 0 || requestChats.isNotEmpty(),
                 selected = selectedTab == 1,
                 tag = "chats_tab_requests",
                 modifier = Modifier.weight(1f),
@@ -508,7 +530,7 @@ fun ChatsListScreen(
                             .background(if (chat.unread) NabdSurfaceHigh else NabdSurface)
                             .border(
                                 1.dp,
-                                if (chat.unread) NabdCoral.copy(alpha = 0.35f) else NabdOutline,
+                                if (chat.unread) NabdAlertRed.copy(alpha = 0.6f) else NabdOutline,
                                 RoundedCornerShape(18.dp),
                             )
                             .clickable { onOpenChat(chat) }
@@ -537,7 +559,7 @@ fun ChatsListScreen(
                                     Spacer(Modifier.width(6.dp))
                                     Text(
                                         text = timeAgo(chat.updatedAt),
-                                        color = if (chat.unread) NabdCoral else NabdMuted,
+                                        color = if (chat.unread) NabdAlertRed else NabdMuted,
                                         fontSize = 11.sp,
                                         fontWeight = if (chat.unread) FontWeight.Bold else FontWeight.Normal,
                                     )
@@ -545,9 +567,9 @@ fun ChatsListScreen(
                                         Spacer(Modifier.width(6.dp))
                                         Box(
                                             modifier = Modifier
-                                                .size(9.dp)
+                                                .size(10.dp)
                                                 .clip(CircleShape)
-                                                .background(NabdCoral),
+                                                .background(NabdAlertRed),
                                         )
                                     }
                                 }
@@ -677,6 +699,16 @@ fun ChatsListScreen(
             },
         )
     }
+
+    if (showGlobalWallpaperSheet) {
+        ChatWallpaperSheet(
+            chatId = null,
+            currentConfig = globalWallpaper,
+            onConfigUpdated = { globalWallpaper = it },
+            onShowMessage = onShowMessage,
+            onDismiss = { showGlobalWallpaperSheet = false },
+        )
+    }
 }
 
 @Composable
@@ -715,7 +747,7 @@ private fun ChatSegmentTab(
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier
                     .clip(CircleShape)
-                    .background(if (highlightBadge) NabdCoral else NabdOutline)
+                    .background(if (highlightBadge) NabdAlertRed else NabdOutline)
                     .padding(horizontal = 6.dp, vertical = 2.dp),
             )
         }
@@ -802,6 +834,10 @@ fun ChatDetailScreen(
     var loadError by remember(chat.id) { mutableStateOf<String?>(null) }
     var menuExpanded by remember { mutableStateOf(false) }
     var confirmDeleteChat by remember { mutableStateOf(false) }
+    var showWallpaperSheet by rememberSaveable(chat.id) { mutableStateOf(false) }
+    var wallpaperConfig by remember(chat.id) {
+        mutableStateOf(ChatWallpaperStorage.loadForChat(context, chat.id))
+    }
 
     // Pending compressed photo waiting for Normal vs Timed selection
     var pendingCompressedPhoto by remember { mutableStateOf<Pair<ByteArray, Long>?>(null) }
@@ -1003,7 +1039,7 @@ fun ChatDetailScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(NabdSurface)
-                .padding(horizontal = 8.dp, vertical = 10.dp),
+                .padding(horizontal = 4.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(
@@ -1019,16 +1055,17 @@ fun ChatDetailScreen(
             NabdAvatar(
                 displayName = chat.otherDisplayName,
                 photoUrl = otherPhotoUrl,
-                size = 42.dp,
+                size = 36.dp,
             )
-            Spacer(Modifier.width(10.dp))
-            Column(modifier = Modifier.weight(1f)) {
+            Spacer(Modifier.width(8.dp))
+            Column(modifier = Modifier.weight(1f).padding(end = 4.dp)) {
                 Text(
                     text = chat.otherDisplayName,
                     color = NabdText,
-                    fontSize = 15.sp,
+                    fontSize = 13.5.sp,
+                    lineHeight = 16.sp,
                     fontWeight = FontWeight.Bold,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1036,13 +1073,13 @@ fun ChatDetailScreen(
                         imageVector = Icons.Rounded.Lock,
                         contentDescription = null,
                         tint = NabdSuccess,
-                        modifier = Modifier.size(11.dp),
+                        modifier = Modifier.size(10.dp),
                     )
-                    Spacer(Modifier.width(4.dp))
+                    Spacer(Modifier.width(3.dp))
                     Text(
                         text = "@${chat.otherUsername}",
                         color = NabdSuccess,
-                        fontSize = 11.sp,
+                        fontSize = 10.5.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -1051,33 +1088,42 @@ fun ChatDetailScreen(
             IconButton(
                 onClick = { if (!isChatBlocked) onStartCall(CallType.AUDIO) },
                 enabled = !isChatBlocked,
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .background(NabdSurfaceHigh)
-                    .testTag("chat_audio_call_button"),
+                modifier = Modifier.testTag("chat_audio_call_button"),
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.Call,
-                    contentDescription = s.callBadgeAudio,
-                    tint = if (isChatBlocked) NabdMuted else NabdSuccess,
-                    modifier = Modifier.size(21.dp),
-                )
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(NabdSurfaceHigh),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Call,
+                        contentDescription = s.callBadgeAudio,
+                        tint = if (isChatBlocked) NabdMuted else NabdSuccess,
+                        modifier = Modifier.size(19.dp),
+                    )
+                }
             }
-            Spacer(Modifier.width(4.dp))
             IconButton(
                 onClick = { if (!isChatBlocked) onStartCall(CallType.VIDEO) },
                 enabled = !isChatBlocked,
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .background(NabdSurfaceHigh)
-                    .testTag("chat_video_call_button"),
+                modifier = Modifier.testTag("chat_video_call_button"),
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.Videocam,
-                    contentDescription = s.callBadgeVideo,
-                    tint = if (isChatBlocked) NabdMuted else NabdCoral,
-                    modifier = Modifier.size(21.dp),
-                )
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(NabdSurfaceHigh),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Videocam,
+                        contentDescription = s.callBadgeVideo,
+                        tint = if (isChatBlocked) NabdMuted else NabdCoral,
+                        modifier = Modifier.size(19.dp),
+                    )
+                }
             }
             Box {
                 IconButton(
@@ -1095,6 +1141,17 @@ fun ChatDetailScreen(
                     onDismissRequest = { menuExpanded = false },
                     containerColor = NabdSurfaceHigh,
                 ) {
+                    DropdownMenuItem(
+                        text = { Text("تغيير خلفية المحادثة", color = NabdText) },
+                        leadingIcon = {
+                            Icon(Icons.Rounded.Palette, contentDescription = null, tint = NabdCoral)
+                        },
+                        modifier = Modifier.testTag("chat_menu_wallpaper"),
+                        onClick = {
+                            menuExpanded = false
+                            showWallpaperSheet = true
+                        },
+                    )
                     DropdownMenuItem(
                         text = {
                             Text(
@@ -1139,76 +1196,91 @@ fun ChatDetailScreen(
             }
         }
 
-        // Clean encryption notice (no Google servers wording)
-        Row(
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(NabdSurface)
-                .padding(horizontal = 12.dp, vertical = 7.dp),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
+                .weight(1f)
+                .fillMaxWidth(),
         ) {
-            Icon(
-                imageVector = Icons.Rounded.Lock,
-                contentDescription = null,
-                tint = NabdSuccess,
-                modifier = Modifier.size(13.dp),
+            ChatWallpaperBackdrop(
+                config = wallpaperConfig,
+                modifier = Modifier.matchParentSize(),
             )
-            Spacer(Modifier.width(6.dp))
-            Text(
-                text = s.chatEncryptionBanner,
-                color = NabdMuted,
-                fontSize = 11.sp,
-                textAlign = TextAlign.Center,
-            )
-        }
-
-        // Messages list
-        val currentMessages = messages
-        when {
-            loadError != null -> {
-                Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    Text(text = loadError.orEmpty(), color = NabdCoral, fontSize = 14.sp)
-                }
-            }
-            currentMessages == null -> {
-                Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = NabdCoral, strokeWidth = 2.5.dp)
-                }
-            }
-            currentMessages.isEmpty() -> {
-                Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                // Clean encryption notice (no Google servers wording)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(
+                            if (wallpaperConfig.isCustomized) Color.Black.copy(alpha = 0.52f)
+                            else NabdSurface,
+                        )
+                        .padding(horizontal = 12.dp, vertical = 7.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Lock,
+                        contentDescription = null,
+                        tint = NabdSuccess,
+                        modifier = Modifier.size(13.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
                     Text(
-                        text = "أرسل أول رسالة مشفّرة إلى ${chat.otherDisplayName}",
-                        color = NabdMuted,
-                        fontSize = 13.sp,
+                        text = s.chatEncryptionBanner,
+                        color = if (wallpaperConfig.isCustomized) Color.White.copy(alpha = 0.85f) else NabdMuted,
+                        fontSize = 11.sp,
+                        textAlign = TextAlign.Center,
                     )
                 }
-            }
-            else -> {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    items(currentMessages, key = { it.id }) { msg ->
-                        ChatBubble(
-                            message = msg,
-                            isMine = msg.senderId == currentUserId,
-                            onImageClick = { bmp -> previewBitmap = bmp },
-                            onTimedImageClick = {
-                                if (!msg.expired) openTimedMessage = msg
-                            },
-                            onDelete = {
-                                scope.launch {
-                                    firebaseRepository.deleteMessage(chat.id, msg.id)
-                                        .onFailure { onShowMessage("تعذر حذف الرسالة.") }
-                                }
-                            },
-                        )
+
+                // Messages list
+                val currentMessages = messages
+                when {
+                    loadError != null -> {
+                        Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            Text(text = loadError.orEmpty(), color = NabdCoral, fontSize = 14.sp)
+                        }
+                    }
+                    currentMessages == null -> {
+                        Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(color = NabdCoral, strokeWidth = 2.5.dp)
+                        }
+                    }
+                    currentMessages.isEmpty() -> {
+                        Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            Text(
+                                text = "أرسل أول رسالة مشفّرة إلى ${chat.otherDisplayName}",
+                                color = if (wallpaperConfig.isCustomized) Color.White.copy(alpha = 0.85f) else NabdMuted,
+                                fontSize = 13.sp,
+                            )
+                        }
+                    }
+                    else -> {
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            items(currentMessages, key = { it.id }) { msg ->
+                                ChatBubble(
+                                    message = msg,
+                                    isMine = msg.senderId == currentUserId,
+                                    onImageClick = { bmp -> previewBitmap = bmp },
+                                    onTimedImageClick = {
+                                        if (!msg.expired) openTimedMessage = msg
+                                    },
+                                    onDelete = {
+                                        scope.launch {
+                                            firebaseRepository.deleteMessage(chat.id, msg.id)
+                                                .onFailure { onShowMessage("تعذر حذف الرسالة.") }
+                                        }
+                                    },
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -1524,6 +1596,16 @@ fun ChatDetailScreen(
                 TextButton(onClick = { pendingCompressedPhoto = null }) { Text(s.cancel, color = NabdText) }
             },
             confirmButton = {},
+        )
+    }
+
+    if (showWallpaperSheet) {
+        ChatWallpaperSheet(
+            chatId = chat.id,
+            currentConfig = wallpaperConfig,
+            onConfigUpdated = { wallpaperConfig = it },
+            onShowMessage = onShowMessage,
+            onDismiss = { showWallpaperSheet = false },
         )
     }
 

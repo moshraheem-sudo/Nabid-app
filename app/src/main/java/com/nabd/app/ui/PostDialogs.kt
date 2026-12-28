@@ -1,6 +1,7 @@
 package com.nabd.app.ui
 
 import android.net.Uri
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -66,9 +67,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
+import com.nabd.app.R
 import com.nabd.app.data.AuthorProfile
 import com.nabd.app.data.BlockedAccount
 import com.nabd.app.data.PostDraftMeta
@@ -132,9 +135,10 @@ fun CreatePostTypeDialog(
                 if (onPickStory != null) {
                     CreateOptionCard(
                         icon = Icons.Rounded.AutoAwesome,
+                        drawableRes = R.drawable.nabd_audio_logo,
                         title = s.createStoryTitle,
                         subtitle = s.createStorySub,
-                        accent = Color(0xFFFF8A5B),
+                        accent = NabdCoral,
                         tag = "create_story_option",
                         onClick = onPickStory,
                     )
@@ -326,6 +330,7 @@ private fun CreateOptionCard(
     subtitle: String,
     accent: Color,
     tag: String,
+    drawableRes: Int? = null,
     onClick: () -> Unit,
 ) {
     Row(
@@ -346,7 +351,16 @@ private fun CreateOptionCard(
                 .background(accent.copy(alpha = 0.16f)),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(imageVector = icon, contentDescription = null, tint = accent, modifier = Modifier.size(25.dp))
+            if (drawableRes != null) {
+                Image(
+                    painter = painterResource(id = drawableRes),
+                    contentDescription = title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp)),
+                )
+            } else {
+                Icon(imageVector = icon, contentDescription = null, tint = accent, modifier = Modifier.size(25.dp))
+            }
         }
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {

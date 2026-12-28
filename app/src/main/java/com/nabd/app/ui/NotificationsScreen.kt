@@ -203,8 +203,8 @@ private fun UnreadMessagesBanner(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
-            .background(NabdCoral.copy(alpha = 0.1f))
-            .border(1.dp, NabdCoral.copy(alpha = 0.35f), RoundedCornerShape(18.dp))
+            .background(NabdAlertRed.copy(alpha = 0.12f))
+            .border(1.dp, NabdAlertRed.copy(alpha = 0.45f), RoundedCornerShape(18.dp))
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -212,7 +212,7 @@ private fun UnreadMessagesBanner(
             Icon(
                 imageVector = Icons.Rounded.ChatBubbleOutline,
                 contentDescription = null,
-                tint = NabdCoral,
+                tint = NabdAlertRed,
                 modifier = Modifier.size(18.dp),
             )
             Spacer(Modifier.width(8.dp))
@@ -265,7 +265,7 @@ private fun UnreadMessagesBanner(
                     modifier = Modifier
                         .size(9.dp)
                         .clip(CircleShape)
-                        .background(NabdCoral),
+                        .background(NabdAlertRed),
                 )
             }
         }
@@ -295,7 +295,7 @@ private fun NotificationRow(
             .background(if (!item.read) NabdSurfaceHigh else NabdSurface)
             .border(
                 width = 1.dp,
-                color = if (!item.read) NabdCoral.copy(alpha = 0.42f) else NabdOutline,
+                color = if (!item.read) NabdAlertRed.copy(alpha = 0.55f) else NabdOutline,
                 shape = RoundedCornerShape(18.dp),
             )
             .clickable(onClick = onClick)
@@ -379,9 +379,9 @@ private fun NotificationRow(
             Box(
                 modifier = Modifier
                     .padding(horizontal = 4.dp)
-                    .size(8.dp)
+                    .size(9.dp)
                     .clip(CircleShape)
-                    .background(NabdCoral),
+                    .background(NabdAlertRed),
             )
         }
 

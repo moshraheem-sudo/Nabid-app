@@ -97,6 +97,7 @@ val NabdSurfaceHigh: Color get() = currentPalette.surfaceHigh
 val NabdMuted: Color get() = currentPalette.muted
 val NabdText: Color get() = currentPalette.text
 val NabdOutline: Color get() = currentPalette.outline
+val NabdAlertRed: Color = Color(0xFFFF1E2D)
 
 val LocalThemeMode = staticCompositionLocalOf { AppThemeMode.OBSIDIAN }
 
