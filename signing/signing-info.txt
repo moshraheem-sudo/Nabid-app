@@ -1,0 +1,29 @@
+Nabd (نبض) Android App — Signing Key Information
+================================================
+
+Files in this folder:
+- debug.keystore          (PKCS12 keystore used to sign the current APK build)
+- debug.keystore.base64   (Base64-encoded copy of debug.keystore for backup/CI)
+- signing-info.txt        (This reference sheet)
+
+Keystore Details:
+- Package / Application ID : com.nabd.app
+- Keystore Type            : PKCS12
+- Key Alias                : androiddebugkey
+- Store Password           : android
+- Key Password             : android
+- Signature Algorithm      : SHA256withRSA (2048-bit RSA)
+- Valid From               : Sun Dec 27 05:33:08 UTC 2026
+- Valid Until              : Fri May 15 05:33:08 UTC 2054
+
+Certificate Fingerprints:
+- SHA-1   : 1A:AA:12:D8:FD:99:24:1A:7E:E1:18:AB:61:3F:D8:45:A7:E8:F9:2E
+- SHA-256 : 99:6C:BB:AD:DF:45:D0:EB:45:17:6D:59:A0:E0:58:83:43:B2:7E:08:FB:FC:15:A0:A8:67:A1:07:8A:3C:24:57
+
+Important Notes:
+1. These files are downloadable copies of the project's signing key.
+   The root keystore files required by the build system were left untouched.
+2. Keep private keystores secure and never share them publicly.
+3. For publishing a production release to Google Play, generate a dedicated
+   private upload keystore (with a strong private password) or enroll in
+   Play App Signing.

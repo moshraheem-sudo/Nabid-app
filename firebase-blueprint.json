@@ -1,0 +1,325 @@
+{
+  "entities": {
+    "UserPrivate": {
+      "title": "UserPrivate",
+      "description": "Owner-only private user profile, PII, and synced preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "email": { "type": "string", "description": "Private email from Google Sign-In." },
+        "displayName": { "type": "string", "description": "User display name." },
+        "username": { "type": "string", "description": "Unique lowercase handle." },
+        "bio": { "type": "string", "description": "Short biography." },
+        "photoUrl": { "type": "string", "description": "Avatar photo URL." },
+        "autoScrollEnabled": { "type": "boolean", "description": "Whether videos auto-scroll when finished." },
+        "notificationsEnabled": { "type": "boolean", "description": "Whether in-app message/call notifications are enabled." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "displayName", "username", "autoScrollEnabled", "notificationsEnabled", "createdAt", "updatedAt"]
+    },
+    "PublicProfile": {
+      "title": "PublicProfile",
+      "description": "Non-PII public account card for account search and profiles.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID." },
+        "username": { "type": "string", "description": "Handle shown with @." },
+        "usernameLower": { "type": "string", "description": "Lowercase handle for prefix search." },
+        "displayName": { "type": "string", "description": "Public display name." },
+        "displayNameLower": { "type": "string", "description": "Lowercase display name for prefix search." },
+        "bio": { "type": "string", "description": "Public short bio." },
+        "photoUrl": { "type": "string", "description": "Public avatar URL." },
+        "official": { "type": "boolean", "description": "Official account badge (always false for client writes)." },
+        "searchTokens": { "type": "array", "description": "Normalized prefix tokens for account search." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "username", "usernameLower", "displayName", "displayNameLower", "official", "searchTokens", "createdAt", "updatedAt"]
+    },
+    "VideoInteraction": {
+      "title": "VideoInteraction",
+      "description": "Owner-only video like, save, and repost flags.",
+      "type": "object",
+      "properties": {
+        "liked": { "type": "boolean" },
+        "saved": { "type": "boolean" },
+        "reposted": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["liked", "saved", "reposted", "updatedAt"]
+    },
+    "Video": {
+      "title": "Video",
+      "description": "Published video metadata linked to Google/cloud storage or local device file.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "title": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorUsername": { "type": "string" },
+        "sourceType": { "type": "string", "enum": ["FILE", "REMOTE"] },
+        "sourceUrl": { "type": "string" },
+        "storagePath": { "type": "string" },
+        "mimeType": { "type": "string" },
+        "localFileName": { "type": "string" },
+        "likeCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "authorName", "authorUsername", "sourceType", "mimeType", "likeCount", "createdAt", "updatedAt"]
+    },
+    "Comment": {
+      "title": "Comment",
+      "description": "User comment on a video.",
+      "type": "object",
+      "properties": {
+        "videoId": { "type": "string" },
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorUsername": { "type": "string" },
+        "text": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["videoId", "authorId", "authorName", "text", "createdAt"]
+    },
+    "Chat": {
+      "title": "Chat",
+      "description": "Private 1-on-1 chat thread metadata and active call signaling state.",
+      "type": "object",
+      "properties": {
+        "participantIds": { "type": "array" },
+        "participantNames": { "type": "object" },
+        "participantUsernames": { "type": "object" },
+        "lastMessageCiphertext": { "type": "string" },
+        "lastMessageIv": { "type": "string" },
+        "lastSenderId": { "type": "string" },
+        "unreadBy": { "type": "array" },
+        "acceptedBy": { "type": "array" },
+        "activeCallId": { "type": "string" },
+        "activeCallType": { "type": "string", "enum": ["AUDIO", "VIDEO"] },
+        "activeCallerId": { "type": "string" },
+        "activeCallerName": { "type": "string" },
+        "activeCallStatus": { "type": "string", "enum": ["RINGING", "ACCEPTED", "DECLINED", "ENDED", "MISSED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["participantIds", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "AES-256-GCM encrypted message inside a private chat.",
+      "type": "object",
+      "properties": {
+        "chatId": { "type": "string" },
+        "participantIds": { "type": "array" },
+        "senderId": { "type": "string" },
+        "ciphertext": { "type": "string" },
+        "iv": { "type": "string" },
+        "messageType": { "type": "string", "enum": ["TEXT", "CALL_LOG", "IMAGE", "TIMED_IMAGE", "VOICE"] },
+        "encrypted": { "type": "boolean" },
+        "durationMs": { "type": "integer" },
+        "expiresAfterSec": { "type": "integer" },
+        "openedAtMs": { "type": "integer" },
+        "openedBy": { "type": "string" },
+        "expired": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["chatId", "participantIds", "senderId", "ciphertext", "iv", "messageType", "encrypted", "createdAt"]
+    },
+    "CallSession": {
+      "title": "CallSession",
+      "description": "Real-time audio/video call signaling document inside a chat.",
+      "type": "object",
+      "properties": {
+        "chatId": { "type": "string" },
+        "participantIds": { "type": "array" },
+        "callerId": { "type": "string" },
+        "calleeId": { "type": "string" },
+        "callerName": { "type": "string" },
+        "callType": { "type": "string", "enum": ["AUDIO", "VIDEO"] },
+        "status": { "type": "string", "enum": ["RINGING", "ACCEPTED", "DECLINED", "ENDED", "MISSED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["chatId", "participantIds", "callerId", "calleeId", "callerName", "callType", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserPrivate" },
+      "description": "Owner-only private user account data, PII, and settings."
+    },
+    "/users/{userId}/interactions/{videoId}": {
+      "schema": { "$ref": "#/entities/VideoInteraction" },
+      "description": "Owner-only per-video likes, saves, and reposts."
+    },
+    "/publicProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/PublicProfile" },
+      "description": "Public searchable account profiles without PII."
+    },
+    "/videos/{videoId}": {
+      "schema": { "$ref": "#/entities/Video" },
+      "description": "Published video metadata owned by a user."
+    },
+    "/videos/{videoId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/Comment" },
+      "description": "Comments posted on videos."
+    },
+    "/chats/{chatId}": {
+      "schema": { "$ref": "#/entities/Chat" },
+      "description": "Private 1-on-1 encrypted chat conversations and active call signal."
+    },
+    "/chats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Encrypted messages within a private chat."
+    },
+    "/chats/{chatId}/calls/{callId}": {
+      "schema": { "$ref": "#/entities/CallSession" },
+      "description": "Voice and video call signaling sessions within a private chat."
+    },
+    "/chats/{chatId}/calls/{callId}/signals/{signalId}": {
+      "schema": {
+        "title": "CallSignal",
+        "type": "object",
+        "properties": {
+          "chatId": { "type": "string" },
+          "callId": { "type": "string" },
+          "participantIds": { "type": "array" },
+          "senderId": { "type": "string" },
+          "signalType": { "type": "string", "enum": ["OFFER", "ANSWER", "ICE"] },
+          "payload": { "type": "string" },
+          "sdpMid": { "type": "string" },
+          "sdpMLineIndex": { "type": "integer" },
+          "createdAt": { "type": "string", "format": "date-time" }
+        },
+        "required": ["chatId", "callId", "participantIds", "senderId", "signalType", "payload", "createdAt"]
+      },
+      "description": "WebRTC SDP Offer/Answer and trickle ICE signaling messages."
+    },
+    "/users/{userId}/blockedChats/{blockedId}": {
+      "schema": {
+        "title": "BlockedChat",
+        "type": "object",
+        "properties": {
+          "blockedUserId": { "type": "string" },
+          "username": { "type": "string" },
+          "displayName": { "type": "string" },
+          "createdAt": { "type": "string", "format": "date-time" }
+        },
+        "required": ["blockedUserId", "username", "displayName", "createdAt"]
+      },
+      "description": "Owner-only chat-only block list (profile/feed remain visible)."
+    },
+    "/accountStats/{targetId}/followers/{followerId}": {
+      "schema": {
+        "title": "FollowerRecord",
+        "type": "object",
+        "properties": {
+          "followerId": { "type": "string" },
+          "createdAt": { "type": "string", "format": "date-time" }
+        },
+        "required": ["followerId", "createdAt"]
+      },
+      "description": "Public UID-verified follower records used to compute real-time follower counts."
+    },
+    "/reports/{reportId}": {
+      "schema": {
+        "title": "Report",
+        "type": "object",
+        "properties": {
+          "reporterId": { "type": "string" },
+          "targetType": { "type": "string", "enum": ["VIDEO", "USER"] },
+          "targetId": { "type": "string" },
+          "targetUserId": { "type": "string" },
+          "reason": { "type": "string" },
+          "note": { "type": "string" },
+          "status": { "type": "string", "enum": ["OPEN", "IN_REVIEW", "RESOLVED", "DISMISSED"] },
+          "reviewedBy": { "type": "string" },
+          "reviewedByEmail": { "type": "string" },
+          "reviewedAt": { "type": "string", "format": "date-time" },
+          "resolutionNote": { "type": "string" },
+          "actionTaken": { "type": "string" },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        },
+        "required": ["reporterId", "targetType", "targetId", "reason", "createdAt"]
+      },
+      "description": "User/video safety reports created by app users and triaged by Moderator/Admin/SuperAdmin."
+    },
+    "/supportTickets/{ticketId}": {
+      "schema": {
+        "title": "SupportTicket",
+        "type": "object",
+        "properties": {
+          "userId": { "type": "string" },
+          "displayName": { "type": "string" },
+          "userEmail": { "type": "string" },
+          "category": { "type": "string" },
+          "message": { "type": "string" },
+          "status": { "type": "string", "enum": ["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"] },
+          "priority": { "type": "string", "enum": ["LOW", "NORMAL", "HIGH", "URGENT"] },
+          "assignedTo": { "type": "string" },
+          "assignedToEmail": { "type": "string" },
+          "lastReplyAt": { "type": "string", "format": "date-time" },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        },
+        "required": ["userId", "category", "message", "status", "createdAt"]
+      },
+      "description": "Support Center tickets created by app users and managed by Support/Admin/SuperAdmin."
+    },
+    "/supportTickets/{ticketId}/replies/{replyId}": {
+      "schema": {
+        "title": "SupportReply",
+        "type": "object",
+        "properties": {
+          "senderId": { "type": "string" },
+          "senderName": { "type": "string" },
+          "senderEmail": { "type": "string" },
+          "senderRole": { "type": "string" },
+          "body": { "type": "string" },
+          "internalNote": { "type": "boolean" },
+          "createdAt": { "type": "string", "format": "date-time" }
+        },
+        "required": ["senderId", "senderRole", "body", "createdAt"]
+      },
+      "description": "Immutable threaded staff replies inside a support ticket."
+    },
+    "/adminUsers/{adminUid}": {
+      "schema": {
+        "title": "AdminUser",
+        "type": "object",
+        "properties": {
+          "uid": { "type": "string" },
+          "email": { "type": "string" },
+          "displayName": { "type": "string" },
+          "role": { "type": "string", "enum": ["SUPER_ADMIN", "ADMIN", "MODERATOR", "SUPPORT"] },
+          "grantedBy": { "type": "string" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        },
+        "required": ["uid", "role"]
+      },
+      "description": "Read-only admin registry mirrored alongside Firebase Auth Custom Claims via Admin SDK."
+    },
+    "/auditLogs/{logId}": {
+      "schema": {
+        "title": "AuditLog",
+        "type": "object",
+        "properties": {
+          "actorUid": { "type": "string" },
+          "actorEmail": { "type": "string" },
+          "actorRole": { "type": "string" },
+          "action": { "type": "string" },
+          "targetType": { "type": "string" },
+          "targetId": { "type": "string" },
+          "details": { "type": "string" },
+          "result": { "type": "string", "enum": ["SUCCESS", "FAILURE"] },
+          "createdAt": { "type": "string", "format": "date-time" }
+        },
+        "required": ["actorUid", "actorRole", "action", "targetType", "targetId", "result", "createdAt"]
+      },
+      "description": "Append-only immutable audit log of staff and admin actions."
+    }
+  }
+}
